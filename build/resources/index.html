@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高性能 WEB 服务器</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+        }
+        .card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 40px;
+            max-width: 860px;
+            width: 100%;
+            backdrop-filter: blur(10px);
+            margin-bottom: 24px;
+        }
+        h1 { font-size: 2rem; color: #4fc3f7; margin-bottom: 8px; }
+        h2 { font-size: 1.2rem; color: #81d4fa; margin: 20px 0 10px; }
+        p  { line-height: 1.8; color: #b0bec5; }
+        .badge {
+            display: inline-block;
+            background: #0f3460;
+            border: 1px solid #4fc3f7;
+            border-radius: 20px;
+            padding: 4px 14px;
+            font-size: 0.82rem;
+            color: #4fc3f7;
+            margin: 4px 4px 4px 0;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+        .feature {
+            background: rgba(79,195,247,0.08);
+            border-radius: 10px;
+            padding: 16px;
+            border-left: 3px solid #4fc3f7;
+        }
+        .feature h3 { color: #4fc3f7; margin-bottom: 6px; font-size: 0.95rem; }
+        .feature p  { font-size: 0.85rem; color: #90a4ae; }
+        .api-block {
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 8px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+        }
+        #result {
+            background: rgba(0,0,0,0.4);
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-top: 8px;
+            min-height: 40px;
+            font-family: monospace;
+            color: #a5d6a7;
+        }
+        button {
+            background: #4fc3f7;
+            color: #0f3460;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 24px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.2s;
+        }
+        button:hover { background: #81d4fa; }
+        footer { color: #546e7a; font-size: 0.8rem; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>⚡ 高性能 WEB 服务器</h1>
+        <p>基于 <strong>Reactor + EventLoop</strong> 模型构建的高并发 HTTP 服务器</p>
+
+        <div style="margin-top: 16px;">
+            <span class="badge">C++17</span>
+            <span class="badge">epoll ET 模式</span>
+            <span class="badge">非阻塞 IO</span>
+            <span class="badge">主从 Reactor</span>
+            <span class="badge">线程池</span>
+            <span class="badge">内存池</span>
+            <span class="badge">时间轮</span>
+            <span class="badge">零拷贝 sendfile</span>
+            <span class="badge">URL 中文解码</span>
+        </div>
+
+        <h2>核心特性</h2>
+        <div class="grid">
+            <div class="feature">
+                <h3>🔄 Reactor 模型</h3>
+                <p>主 Reactor 负责 accept，子 Reactor 处理 IO，事件驱动无阻塞</p>
+            </div>
+            <div class="feature">
+                <h3>💾 内存池</h3>
+                <p>参考 STL 二级空间配置器，对小对象使用 freelist 避免频繁 malloc</p>
+            </div>
+            <div class="feature">
+                <h3>🧵 线程池</h3>
+                <p>固定大小线程池，原子操作实现锁机制，减少线程竞争</p>
+            </div>
+            <div class="feature">
+                <h3>⏱ 时间轮</h3>
+                <p>O(1) 定时器操作，自动踢除 60 秒无活动的非活跃连接</p>
+            </div>
+            <div class="feature">
+                <h3>📝 状态机解析</h3>
+                <p>有限状态机解析 HTTP 请求报文，支持 chunked 到来的不完整数据</p>
+            </div>
+            <div class="feature">
+                <h3>🌏 中文支持</h3>
+                <p>实现 URL 百分号编解码器，完整支持路径中的中文汉字</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>🧪 接口测试</h2>
+        <p>点击按钮测试服务器内置 API 接口：</p>
+        <div class="api-block">GET /api/hello &nbsp;→&nbsp; JSON 问候响应</div>
+        <button onclick="testHello()">发送 /api/hello</button>
+        <div id="result">等待请求...</div>
+    </div>
+
+    <footer>高性能 WEB 服务器 &nbsp;|&nbsp; Reactor + EventLoop + TimeWheel</footer>
+
+    <script>
+        async function testHello() {
+            const el = document.getElementById('result');
+            el.textContent = '请求中...';
+            try {
+                const res = await fetch('/api/hello');
+                const data = await res.json();
+                el.textContent = JSON.stringify(data, null, 2);
+            } catch(e) {
+                el.textContent = '错误：' + e.message;
+            }
+        }
+    </script>
+</body>
+</html>

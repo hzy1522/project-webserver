@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(docker builder:*)",
+      "Bash(docker exec:*)"
+    ]
+  }
+}

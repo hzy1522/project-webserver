@@ -1,0 +1,41 @@
+file(REMOVE_RECURSE
+  "CMakeFiles/webserver.dir/src/db/MySQLPool.cpp.o"
+  "CMakeFiles/webserver.dir/src/db/MySQLPool.cpp.o.d"
+  "CMakeFiles/webserver.dir/src/db/RedisPool.cpp.o"
+  "CMakeFiles/webserver.dir/src/db/RedisPool.cpp.o.d"
+  "CMakeFiles/webserver.dir/src/http/HttpContext.cpp.o"
+  "CMakeFiles/webserver.dir/src/http/HttpContext.cpp.o.d"
+  "CMakeFiles/webserver.dir/src/http/HttpResponse.cpp.o"
+  "CMakeFiles/webserver.dir/src/http/HttpResponse.cpp.o.d"
+  "CMakeFiles/webserver.dir/src/http/HttpServer.cpp.o"
+  "CMakeFiles/webserver.dir/src/http/HttpServer.cpp.o.d"
+  "CMakeFiles/webserver.dir/src/http/Router.cpp.o"
+  "CMakeFiles/webserver.dir/src/http/Router.cpp.o.d"
+  "CMakeFiles/webserver.dir/src/main.cpp.o"
+  "CMakeFiles/webserver.dir/src/main.cpp.o.d"
+  "CMakeFiles/webserver.dir/src/net/Acceptor.cpp.o"
+  "CMakeFiles/webserver.dir/src/net/Acceptor.cpp.o.d"
+  "CMakeFiles/webserver.dir/src/net/Buffer.cpp.o"
+  "CMakeFiles/webserver.dir/src/net/Buffer.cpp.o.d"
+  "CMakeFiles/webserver.dir/src/net/Channel.cpp.o"
+  "CMakeFiles/webserver.dir/src/net/Channel.cpp.o.d"
+  "CMakeFiles/webserver.dir/src/net/EventLoop.cpp.o"
+  "CMakeFiles/webserver.dir/src/net/EventLoop.cpp.o.d"
+  "CMakeFiles/webserver.dir/src/net/Poller.cpp.o"
+  "CMakeFiles/webserver.dir/src/net/Poller.cpp.o.d"
+  "CMakeFiles/webserver.dir/src/net/Socket.cpp.o"
+  "CMakeFiles/webserver.dir/src/net/Socket.cpp.o.d"
+  "CMakeFiles/webserver.dir/src/net/TcpConnection.cpp.o"
+  "CMakeFiles/webserver.dir/src/net/TcpConnection.cpp.o.d"
+  "CMakeFiles/webserver.dir/src/net/TcpServer.cpp.o"
+  "CMakeFiles/webserver.dir/src/net/TcpServer.cpp.o.d"
+  "CMakeFiles/webserver.dir/src/timer/TimeWheel.cpp.o"
+  "CMakeFiles/webserver.dir/src/timer/TimeWheel.cpp.o.d"
+  "webserver"
+  "webserver.pdb"
+)
+
+# Per-language clean rules from dependency scanning.
+foreach(lang CXX)
+  include(CMakeFiles/webserver.dir/cmake_clean_${lang}.cmake OPTIONAL)
+endforeach()
