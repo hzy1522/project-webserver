@@ -311,41 +311,42 @@ static void registerRoutes(HttpServer& server) {
 // ── main ─────────────────────────────────────────────────────────
 int main(int argc, char* argv[]) {
     // 默认配置
-    std::string ip      = "";
-    uint16_t    port    = 8080;
-    int         threads = 0;
-    std::string docRoot = "./resources";
+    std::string ip      = "";               //监听所有网卡
+    uint16_t    port    = 8080;             //监听端口
+    int         threads = 0;                //IO线程数
+    std::string docRoot = "./resources";    //静态文件根目录
 
     // MySQL 配置
-    MySQLConfig mysqlCfg;
-    mysqlCfg.host     = "127.0.0.1";
-    mysqlCfg.port     = 3306;
-    mysqlCfg.user     = "root";
-    mysqlCfg.password = "123456";
-    mysqlCfg.dbname   = "webserver";
-    mysqlCfg.poolSize = 10;
+    MySQLConfig mysqlCfg;               //MySQL配置对象
+    mysqlCfg.host     = "127.0.0.1";    //MySQL主机地址
+    mysqlCfg.port     = 3306;           //MySQL端口
+    mysqlCfg.user     = "root";         //MySQL用户名
+    mysqlCfg.password = "123456";       //MySQL密码
+    mysqlCfg.dbname   = "webserver";    //MySQL数据库名称
+    mysqlCfg.poolSize = 10;             //MySQL连接池大小
 
     // Redis 配置
     RedisConfig redisCfg;
-    redisCfg.host     = "127.0.0.1";
-    redisCfg.port     = 6379;
-    redisCfg.password = "";
-    redisCfg.poolSize = 8;
+    redisCfg.host     = "127.0.0.1";    //Redis主机地址
+    redisCfg.port     = 6379;           //Redis端口
+    redisCfg.password = "";             //Redis密码
+    redisCfg.poolSize = 8;              //Redis连接池大小
 
+    // 解析命令行参数
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
-        if      (arg == "-p" && i+1 < argc) port              = (uint16_t)std::stoi(argv[++i]);
-        else if (arg == "-t" && i+1 < argc) threads           = std::stoi(argv[++i]);
-        else if (arg == "-d" && i+1 < argc) docRoot           = argv[++i];
-        else if (arg == "--mysql-host" && i+1 < argc) mysqlCfg.host     = argv[++i];
-        else if (arg == "--mysql-port" && i+1 < argc) mysqlCfg.port     = std::stoi(argv[++i]);
-        else if (arg == "--mysql-user" && i+1 < argc) mysqlCfg.user     = argv[++i];
-        else if (arg == "--mysql-pass" && i+1 < argc) mysqlCfg.password = argv[++i];
-        else if (arg == "--mysql-db"   && i+1 < argc) mysqlCfg.dbname   = argv[++i];
-        else if (arg == "--redis-host" && i+1 < argc) redisCfg.host     = argv[++i];
-        else if (arg == "--redis-port" && i+1 < argc) redisCfg.port     = std::stoi(argv[++i]);
-        else if (arg == "--redis-pass" && i+1 < argc) redisCfg.password = argv[++i];
-        else if (arg == "-h") {
+        if      (arg == "-p" && i+1 < argc) port              = (uint16_t)std::stoi(argv[++i]);     //监听端口
+        else if (arg == "-t" && i+1 < argc) threads           = std::stoi(argv[++i]);               //IO线程数
+        else if (arg == "-d" && i+1 < argc) docRoot           = argv[++i];                          //静态文件根目录
+        else if (arg == "--mysql-host" && i+1 < argc) mysqlCfg.host     = argv[++i];                //MySQL主机地址    
+        else if (arg == "--mysql-port" && i+1 < argc) mysqlCfg.port     = std::stoi(argv[++i]);     //MySQL端口
+        else if (arg == "--mysql-user" && i+1 < argc) mysqlCfg.user     = argv[++i];                //MySQL用户名
+        else if (arg == "--mysql-pass" && i+1 < argc) mysqlCfg.password = argv[++i];                //MySQL密码
+        else if (arg == "--mysql-db"   && i+1 < argc) mysqlCfg.dbname   = argv[++i];                //MySQL数据库名称
+        else if (arg == "--redis-host" && i+1 < argc) redisCfg.host     = argv[++i];                //Redis主机地址
+        else if (arg == "--redis-port" && i+1 < argc) redisCfg.port     = std::stoi(argv[++i]);     //Redis端口
+        else if (arg == "--redis-pass" && i+1 < argc) redisCfg.password = argv[++i];                //Redis密码
+        else if (arg == "-h") {                                                     //帮助信息
             std::cout <<
                 "用法: webserver [选项]\n"
                 "  -p PORT           监听端口 (默认 8080)\n"
@@ -363,40 +364,40 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    ::signal(SIGPIPE, SIG_IGN);
-    ::signal(SIGINT,  signalHandler);
-    ::signal(SIGTERM, signalHandler);
+    ::signal(SIGPIPE, SIG_IGN);         //忽略SIGPIPE信号
+    ::signal(SIGINT,  signalHandler);   //处理SIGINT信号
+    ::signal(SIGTERM, signalHandler);   //处理SIGTERM信号
 
     // ── 初始化连接池 ────────────────────────────────────────────
-    std::cout << "[MySQL] 初始化连接池 " << mysqlCfg.host << ":"
-              << mysqlCfg.port << "/" << mysqlCfg.dbname << "\n";
+    std::cout << "[MySQL] 初始化连接池 " << mysqlCfg.host << ":"    //MySQL主机地址
+              << mysqlCfg.port << "/" << mysqlCfg.dbname << "\n";   //MySQL数据库名称
     try {
-        MySQLPool::instance().init(mysqlCfg);
-        std::cout << "[MySQL] 连接池就绪，大小=" << mysqlCfg.poolSize << "\n";
+        MySQLPool::instance().init(mysqlCfg);                     //初始化MySQL连接池
+        std::cout << "[MySQL] 连接池就绪，大小=" << mysqlCfg.poolSize << "\n"; //MySQL连接池大小
     } catch (const std::exception& e) {
-        std::cerr << "[MySQL] 初始化失败: " << e.what()
+        std::cerr << "[MySQL] 初始化失败: " << e.what()              //MySQL初始化失败原因
                   << "（API路由将不可用，静态文件仍可服务）\n";
     }
 
-    std::cout << "[Redis] 初始化连接池 " << redisCfg.host << ":"
-              << redisCfg.port << "\n";
+    std::cout << "[Redis] 初始化连接池 " << redisCfg.host << ":"    //Redis主机地址
+              << redisCfg.port << "\n";                             //Redis端口
     try {
-        RedisPool::instance().init(redisCfg);
-        std::cout << "[Redis] 连接池就绪，大小=" << redisCfg.poolSize << "\n";
+        RedisPool::instance().init(redisCfg);                     //初始化Redis连接池
+        std::cout << "[Redis] 连接池就绪，大小=" << redisCfg.poolSize << "\n"; //Redis连接池大小
     } catch (const std::exception& e) {
-        std::cerr << "[Redis] 初始化失败: " << e.what()
+        std::cerr << "[Redis] 初始化失败: " << e.what()              //Redis初始化失败原因
                   << "（缓存功能将不可用）\n";
     }
 
     // ── 启动服务器 ───────────────────────────────────────────────
-    int numThreads = threads > 0 ? threads
-                                 : (int)std::thread::hardware_concurrency();
+    int numThreads = threads > 0 ? threads                           //IO线程数
+                                 : (int)std::thread::hardware_concurrency(); //CPU核数
 
-    EventLoop loop;
-    g_loop = &loop;
+    EventLoop loop;                                          //事件循环
+    g_loop = &loop;                                          //全局事件循环指针
 
-    HttpServer server(&loop, ip, port, docRoot, numThreads);
-    registerRoutes(server);
+    HttpServer server(&loop, ip, port, docRoot, numThreads);  //创建HTTP服务器
+    registerRoutes(server);                                    //注册路由
 
     std::cout << "\n╔══════════════════════════════════════════╗\n"
               << "║       高性能 WEB 服务器 已启动            ║\n"
@@ -419,13 +420,13 @@ int main(int argc, char* argv[]) {
               << "║   DEL  /api/cache/:key                   ║\n"
               << "╚══════════════════════════════════════════╝\n\n";
 
-    server.start();
-    loop.loop();
+    server.start();                                        //启动HTTP服务器
+    loop.loop();                                         //启动事件循环
 
     // ── 清理 ────────────────────────────────────────────────────
-    MySQLPool::instance().shutdown();
-    RedisPool::instance().shutdown();
+    MySQLPool::instance().shutdown();                       //关闭MySQL连接池
+    RedisPool::instance().shutdown();                       //关闭Redis连接池
 
-    std::cout << "[WebServer] 已停止\n";
+    std::cout << "[WebServer] 已停止\n";                      //Web服务器已停止
     return 0;
 }
