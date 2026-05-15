@@ -325,7 +325,7 @@ int main(int argc, char* argv[]) {
     mysqlCfg.dbname   = "webserver";    //MySQL数据库名称
     mysqlCfg.poolSize = 10;             //MySQL连接池大小
 
-    // Redis 配置
+    // Redis 
     RedisConfig redisCfg;
     redisCfg.host     = "127.0.0.1";    //Redis主机地址
     redisCfg.port     = 6379;           //Redis端口
