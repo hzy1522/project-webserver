@@ -59,6 +59,8 @@ void EventLoop::loop() {
     while (running_) {
         activeChannels_.clear();                                    // 清空上次的活跃 Channel 列表
         poller_->poll(10000, activeChannels_);                      // 调用 epoll_wait 等待事件，超时 10s
+        if (!activeChannels_.empty())
+            printf("[1] EventLoop::loop() 线程 %d 有 %zu 个活跃事件\n", (int)threadId_, activeChannels_.size());
         for (Channel* ch : activeChannels_)                         // 遍历所有有事件的 Channel
             ch->handleEvent();                                      // 让 Channel 处理它自己的事件（调用回调）
         doPendingFunctors();                                        // 处理完 IO 事件，执行所有跨线程投递来的任务

@@ -81,6 +81,7 @@ bool Router::dispatch(const HttpRequest& req, HttpResponse* resp) const {
         if (route.method != reqMethod) continue;
         Params params;
         if (match(route, reqSegs, params)) {
+            printf("[6] Router::dispatch() 匹配到路由: %s\n", route.pattern.c_str());
             route.handler(req, resp, params);
             return true;
         }

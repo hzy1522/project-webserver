@@ -49,6 +49,7 @@ void TcpConnection::handleRead() {
     int savedErrno = 0;
     ssize_t n = inputBuffer_.readFd(socket_.fd(), &savedErrno);
     if (n > 0) {
+        printf("[3] TcpConnection::handleRead() 读到 %zd 字节数据\n", n);
         if (messageCallback_) messageCallback_(shared_from_this(), &inputBuffer_);
     } else if (n == 0) {
         handleClose();
@@ -63,6 +64,7 @@ void TcpConnection::handleWrite() {
                         outputBuffer_.peek(),
                         outputBuffer_.readableBytes());
     if (n > 0) {
+        printf("[8] TcpConnection::handleWrite() 发送了 %zd 字节响应\n", n);
         outputBuffer_.retrieve(n);
         if (outputBuffer_.readableBytes() == 0) {
             channel_.disableWriting();

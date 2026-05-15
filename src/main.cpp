@@ -50,6 +50,7 @@ static void registerRoutes(HttpServer& server) {
     // GET /api/ping → 服务器健康检查
     server.get("/api/ping", [](const HttpRequest&, HttpResponse* resp,
                                const Router::Params&) {
+        printf("[7] 执行业务 handler: /api/ping\n");
         resp->setStatusCode(HttpResponse::k200Ok);
         resp->setContentType("application/json; charset=utf-8");
         resp->setBody(R"({"status":"ok","message":"pong"})");
@@ -118,8 +119,13 @@ static void registerRoutes(HttpServer& server) {
             auto rows = mysql->query(sql);
 
             if (rows.empty()) {
+                // 缓存 404 结果（短 TTL 10 秒）防止缓存穿透
+                std::string notFoundJson = makeJson({{"error","user not found"}});
+                redis->set(cacheKey, notFoundJson, 10);
+                resp->addHeader("X-Cache", "MISS");
                 resp->setStatusCode(HttpResponse::k404NotFound);
-                resp->setBody(makeJson({{"error","user not found"}}));
+                resp->setContentType("application/json; charset=utf-8");
+                resp->setBody(notFoundJson);
                 return;
             }
 

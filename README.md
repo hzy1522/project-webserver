@@ -94,11 +94,51 @@ mysql -u root -p < sql/init.sql
 ### 测试
 
 ```bash
+# 健康检查
 curl http://localhost:8080/api/ping
+
+# 查看连接池状态
+curl http://localhost:8080/api/stats
+
+# 创建用户（中文请用 --data-urlencode 自动编码，或者手动 URL 编码）
+curl -X POST http://localhost:8080/api/users \
+  --data-urlencode "name=张三" \
+  --data-urlencode "email=zhangsan@example.com"
+
+# 查询所有用户
 curl http://localhost:8080/api/users
-curl http://localhost:8080/api/users/1   # 第一次请求（缓存未命中）
-curl http://localhost:8080/api/users/1   # 第二次请求（缓存命中）
+
+# 查询单个用户（观察 X-Cache 响应头，第一次 MISS，第二次 HIT）
+curl -i http://localhost:8080/api/users/1
+curl -i http://localhost:8080/api/users/1
+
+# 删除用户（会同时清除 Redis 缓存）
+curl -X DELETE http://localhost:8080/api/users/1
+
+# Redis 缓存操作
+curl http://localhost:8080/api/cache/user:1
+curl -X POST "http://localhost:8080/api/cache/mykey?ttl=60" -d "hello world"
+curl -X DELETE http://localhost:8080/api/cache/mykey
 ```
+
+#### 跟着请求走流程（学习必备）
+
+启动服务器后，你会在终端看到完整的请求处理流程日志：
+```
+[1] EventLoop::loop() 线程 1234 有 1 个活跃事件
+[2] Acceptor::handleRead() 收到新连接，socket fd = 5
+[3] TcpConnection::handleRead() 读到 97 字节数据
+[4] HttpContext::parseRequest() 开始解析请求行
+[5] HttpServer::handleRequest() GET /api/ping
+[6] Router::dispatch() 匹配到路由: /api/ping
+[7] 执行业务 handler: /api/ping
+[8] TcpConnection::handleWrite() 发送了 123 字节响应
+```
+
+**建议学习顺序：**
+1. 先跑通整个流程，观察上面 8 步日志
+2. 再逐个看每个步骤对应的源码，断点调试
+3. 最后画一张完整的架构图
 
 ## API 接口
 
@@ -233,3 +273,77 @@ src/
 ✅ 能解释连接池的设计思路和为什么需要它  
 ✅ 能讲清楚旁路缓存模式的工作流程  
 ✅ 面试能说清这个项目的难点和亮点
+
+---
+
+## 🎯 面试高频问题汇总（背下来直接用）
+
+### Reactor 模型
+1. **什么是 Reactor 模式？**
+   > Reactor 是一种事件驱动的 IO 处理模式。核心思想：主线程（主 Reactor）只负责监听和 accept 新连接，把连接分发给子 Reactor（IO 线程）。每个子 Reactor 跑一个 EventLoop 循环，阻塞在 epoll_wait 上，监听连接的读写事件。有事件就调用对应的回调函数处理。
+
+2. **主从 Reactor 分工？**
+   > 主 Reactor：只负责 accept 新连接，一个线程足够（因为 accept 非常快）
+   > 从 Reactor：每个 IO 线程一个，负责连接的读写和解码，业务 handler。
+
+3. **为什么需要 wakeupFd？跨线程唤醒原理？**
+   > EventLoop 阻塞在 epoll_wait 时，其他线程要给它投递任务，必须先唤醒。
+   > 方法：创建一个 eventfd，注册到 epoll。需要唤醒时往 eventfd 写 8 字节，
+   > epoll_wait 检测到可读立刻返回。比 pipe 轻量，只需要一个文件描述符。
+
+4. **epoll ET vs LT？为什么用 ET？**
+   > LT（水平触发）：只要缓冲区有数据，就一直通知。优点是编程简单，不容易丢数据。
+   > ET（边缘触发）：只有状态变化时才通知一次。优点是性能更高，减少 epoll_wait 调用次数。
+   > 缺点：必须用非阻塞 socket，而且必须循环读写到 EAGAIN，不然数据会丢。
+
+---
+
+### 连接池
+5. **为什么需要连接池？每次新建连接不行吗？**
+   > 不行，三个原因：
+   > 1. TCP 三次握手 + MySQL 认证 = 3-4 RTT，每次新建延迟太高
+   > 2. MySQL 最大连接数有限，高并发下会被打满
+   > 3. 频繁建连/拆连会产生大量 TIME_WAIT 状态，浪费系统资源
+   > 
+   > 连接池：提前建立好 N 个长连接，需要时取，用完归还，复用连接。
+
+6. **连接池怎么保证线程安全？**
+   > 1. 互斥锁保护连接队列的 push/pop
+   > 2. 条件变量 wait 等待空闲连接
+   > 3. notify_one 唤醒一个等待线程（避免惊群效应）
+   > 4. RAII guard 类，出作用域自动归还连接，防止异常时泄露
+
+---
+
+### 缓存模式
+7. **旁路缓存（Cache-Aside）模式流程？**
+   > 读：先查 Redis → 命中直接返回 → 未命中查 MySQL → 结果写回 Redis
+   > 写：先更新 MySQL → 再删除 Redis 缓存（注意是删除，不是更新）
+   > 
+   > 为什么删除而不是更新？并发场景下更新缓存会有数据不一致问题，删除是幂等的，下次读自然回源。
+
+8. **缓存击穿、穿透、雪崩的区别和解决方案？**
+   > | 问题 | 现象 | 解决方案 |
+   > |------|------|----------|
+   > | 缓存击穿 | 热点 key 失效，大量请求打到 MySQL | 互斥锁、永不过期、预热 |
+   > | 缓存穿透 | 查询不存在的数据，每次都打 MySQL | 布隆过滤器、缓存空值（短 TTL） |
+   > | 缓存雪崩 | 大量 key 同时过期，MySQL 压力骤增 | 过期时间加随机值、多级缓存、熔断降级 |
+
+---
+
+### 时间轮
+9. **为什么用时间轮不用定时器堆？时间轮 O(1) 原理？**
+   > 定时器堆：插入 O(logN)，删除 O(logN)，适用于定时器少的场景
+   > 时间轮：环形数组，每个槽对应一个时间单位。插入时只需要计算偏移量，O(1)。
+   > 超时检查只需要扫当前槽，批量超时，适合大量连接的超时管理。
+   > 
+   > 原理：每个连接续期时，把定时器重新插到尾部，类似钟表的指针走动。
+
+---
+
+### 项目亮点
+10. **这个项目有什么亮点/难点？**
+    > 架构方面：主从 Reactor 多线程模型，one loop per thread 经典设计
+    > 性能方面：epoll ET 模式、sendfile 零拷贝、时间轮 O(1) 超时管理
+    > 工程方面：线程安全连接池、旁路缓存模式、RAII 资源管理
+    > 细节方面：eventfd 跨线程唤醒、URL 编解码、SQL 注入防护、TIME_WAIT 优化

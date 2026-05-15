@@ -38,6 +38,7 @@ void Acceptor::handleRead() {
     while (true) {
         int connfd = acceptSocket_.accept(&peerAddr); // accept 新连接
         if (connfd >= 0) {  // accept 成功
+            printf("[2] Acceptor::handleRead() 收到新连接，socket fd = %d\n", connfd);
             if (newConnectionCallback_)  // 如果设置了回调
                 newConnectionCallback_(connfd, peerAddr); // 调用回调，把新连接扔给 TcpServer 处理
         } else {  // accept 失败

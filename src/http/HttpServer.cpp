@@ -133,8 +133,20 @@ void HttpServer::onMessage(const TcpConnectionPtr& conn, Buffer* buf) {
 void HttpServer::onWriteComplete(const TcpConnectionPtr& /*conn*/) {}
 
 // ── HTTP 请求处理（路由优先，静态文件兜底）───────────────────────
+static const char* methodToStr(HttpRequest::Method m) {
+    switch(m) {
+        case HttpRequest::kGet:    return "GET";
+        case HttpRequest::kPost:  return "POST";
+        case HttpRequest::kPut:   return "PUT";
+        case HttpRequest::kDelete: return "DELETE";
+        case HttpRequest::kHead:  return "HEAD";
+        default: return "UNKNOWN";
+    }
+}
+
 void HttpServer::handleRequest(const TcpConnectionPtr& conn,
                                 const HttpRequest& req) {
+    printf("[5] HttpServer::handleRequest() %s %s\n", methodToStr(req.method()), req.path().c_str());
     bool keepAlive = req.keepAlive();
     HttpResponse resp(keepAlive);
 

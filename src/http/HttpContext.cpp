@@ -58,6 +58,7 @@ bool HttpContext::processHeader(const char* begin, const char* end) {
 bool HttpContext::parseRequest(Buffer* buf) {
     while (true) {
         if (state_ == kExpectRequestLine) {
+            printf("[4] HttpContext::parseRequest() 开始解析请求行\n");
             const char* crlf = buf->findCRLF();
             if (!crlf) break;                               // 数据不完整
             bool ok = processRequestLine(buf->peek(), crlf);
